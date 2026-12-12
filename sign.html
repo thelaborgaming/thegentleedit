@@ -175,7 +175,7 @@ a{color:#8B6F47}
 /* ── SIGNATURE PAD ── */
 .sig-wrap{border:2px dashed #D4C9B8;border-radius:8px;background:#FDFAF5;position:relative;margin-bottom:12px;cursor:crosshair;overflow:hidden}
 .sig-wrap.has-sig{border-color:#8B6F47;border-style:solid}
-canvas#sigPad{display:block;width:100%;touch-action:none}
+canvas#sigPad{display:block;width:100%;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .sig-label{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:10px;color:#C8C0B4;pointer-events:none;white-space:nowrap;user-select:none}
 .btn-clear-sig{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.9);border:1px solid #E2DDD4;color:#6B5E52;font-size:11px;padding:3px 9px;border-radius:4px;cursor:pointer;z-index:2;font-family:inherit}
 .btn-clear-sig:hover{background:#fff;border-color:#C0392B;color:#C0392B}
@@ -241,6 +241,7 @@ canvas#sigPad{display:block;width:100%;touch-action:none}
   .doc-table td.r{font-size:8.5px}
 }
 </style>
+<link rel="stylesheet" href="touch.css">
 </head>
 <body>
 
@@ -287,7 +288,7 @@ canvas#sigPad{display:block;width:100%;touch-action:none}
       </div>
       <div class="sig-wrap" id="sigWrap">
         <canvas id="sigPad" role="img" aria-label="Signature drawing pad — draw your signature here with a mouse, finger, or stylus"></canvas>
-        <span class="sig-label">Sign here using your mouse or finger</span>
+        <span class="sig-label">Sign here with your finger, Apple Pencil or mouse</span>
         <button class="btn-clear-sig" id="btnClearSig" type="button">Clear</button>
       </div>
       <button type="button" class="sig-mode-toggle" id="btnTypedToggle">Can't draw a signature? Type it instead</button>
@@ -720,16 +721,49 @@ window.addEventListener('resize', resizeCanvas);
 
 function getPos(e) {
   const r = canvas.getBoundingClientRect();
-  const src = e.touches ? e.touches[0] : e;
-  return { x: src.clientX - r.left, y: src.clientY - r.top };
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
 }
-canvas.addEventListener('mousedown',  e => { drawing=true; const p=getPos(e); ctx2.beginPath(); ctx2.moveTo(p.x,p.y); });
-canvas.addEventListener('mousemove',  e => { if(!drawing)return; const p=getPos(e); ctx2.lineTo(p.x,p.y); ctx2.stroke(); hasSig=true; checkReady(); document.getElementById('sigWrap').classList.add('has-sig'); });
-canvas.addEventListener('mouseup',    () => { drawing=false; updateSigPreview(); });
-canvas.addEventListener('mouseleave', () => { drawing=false; });
-canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing=true; const p=getPos(e); ctx2.beginPath(); ctx2.moveTo(p.x,p.y); }, {passive:false});
-canvas.addEventListener('touchmove',  e => { e.preventDefault(); if(!drawing)return; const p=getPos(e); ctx2.lineTo(p.x,p.y); ctx2.stroke(); hasSig=true; checkReady(); document.getElementById('sigWrap').classList.add('has-sig'); }, {passive:false});
-canvas.addEventListener('touchend',   () => { drawing=false; updateSigPreview(); });
+// Pointer events cover mouse, finger and Apple Pencil in one path. Segments are joined with
+// quadratic curves through midpoints, so strokes look smooth instead of jagged on iPad.
+let activePointer = null, lastPt = null, penDown = false;
+function markSigned() {
+  hasSig = true; checkReady();
+  document.getElementById('sigWrap').classList.add('has-sig');
+}
+canvas.addEventListener('pointerdown', e => {
+  if (activePointer !== null) return;                      // one stroke at a time
+  if (e.pointerType === 'touch' && penDown) return;        // palm rejection while the Pencil is in use
+  if (e.pointerType === 'pen') penDown = true;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  activePointer = e.pointerId; drawing = true;
+  lastPt = getPos(e);
+  ctx2.beginPath(); ctx2.moveTo(lastPt.x, lastPt.y);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drawing || e.pointerId !== activePointer) return;
+  e.preventDefault();
+  const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+  for (const ev of evs) {
+    const p = getPos(ev);
+    const mid = { x: (lastPt.x + p.x) / 2, y: (lastPt.y + p.y) / 2 };
+    ctx2.quadraticCurveTo(lastPt.x, lastPt.y, mid.x, mid.y);
+    ctx2.stroke();
+    ctx2.beginPath(); ctx2.moveTo(mid.x, mid.y);
+    lastPt = p;
+  }
+  markSigned();
+});
+function endStroke(e) {
+  if (e.pointerId !== activePointer) return;
+  if (lastPt) { ctx2.lineTo(lastPt.x, lastPt.y); ctx2.stroke(); }
+  drawing = false; activePointer = null; lastPt = null;
+  if (e.pointerType === 'pen') setTimeout(() => { penDown = false; }, 400);
+  updateSigPreview();
+}
+canvas.addEventListener('pointerup', endStroke);
+canvas.addEventListener('pointercancel', endStroke);
 
 document.getElementById('btnClearSig').addEventListener('click', () => {
   ctx2.clearRect(0, 0, canvas.width, canvas.height);
