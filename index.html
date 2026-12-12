@@ -57,6 +57,13 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 .header-right{display:flex;align-items:center;gap:8px}
 .btn-theme{background:var(--bg-toolbar);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 11px;cursor:pointer;color:var(--text-secondary);font-size:12px;transition:all .2s;display:flex;align-items:center;gap:5px}
 .btn-theme:hover{background:var(--accent-light);color:var(--accent);border-color:var(--accent)}
+.hdr-btn{background:var(--bg-toolbar);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 11px;min-height:34px;cursor:pointer;color:var(--text-secondary);font-size:12px;text-decoration:none;transition:background .2s,color .2s,border-color .2s;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.hdr-btn:hover{background:var(--accent-light);color:var(--accent);border-color:var(--accent)}
+.btn-theme,.btn-refresh{min-height:34px}
+.hdr-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hdr-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.hdr-btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+@media(max-width:520px){.brand-text{display:none}.hdr-label{display:none}.hdr-btn,.btn-theme,.btn-refresh{min-width:40px;min-height:40px;padding:0 10px}.btn-theme #themeLabel,.btn-refresh span:last-child{display:none}.header-right{gap:6px}}
 
 /* ─── LAYOUT ────────────────────────────────────────── */
 .app-body{max-width:1380px;margin:0 auto;padding:22px 18px;display:grid;grid-template-columns:1fr 306px;gap:18px;align-items:start}
@@ -444,7 +451,9 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
     </div>
   </div>
   <div class="header-right">
+    <a class="hdr-btn" id="navDashboard" href="dashboard.html" title="Back to dashboard"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="hdr-label">Dashboard</span></a>
     <button class="btn-theme" id="themeToggle"><span id="themeIcon">☀️</span><span id="themeLabel">Light</span></button>
+    <button class="hdr-btn" id="btnSignOut" type="button" title="Sign out" aria-label="Sign out"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="hdr-label">Sign out</span></button>
   </div>
 </header>
 
@@ -2158,6 +2167,7 @@ window.addEventListener('resize',()=>{ if(document.getElementById('previewOverla
    SUBMIT
 ══════════════════════════════════════════════════════ */
 function setStatus(state,msg){
+  if(state==='success') geDirty=false;
   document.getElementById('statusRow').className='status-row s-'+state;
   document.getElementById('statusText').textContent=msg;
 }
@@ -2297,6 +2307,16 @@ function applyHeaderLogo(){
 }
 applyHeaderLogo();
 syncStickyOffsets();
+
+/* Warn before leaving with unsaved changes (Dashboard link, sign out, tab close). */
+let geDirty=false;
+(function(){
+  const skip=t=>t&&t.closest&&t.closest('#catalogSearch,#loadRef,#btnSignOut,#navDashboard,#themeToggle,.header');
+  ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{ if(!skip(e.target)) geDirty=true; },true));
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('.app-body .btn'); if(b&&!skip(b)&&!/^(btnSubmit|btnSaveDraft)$/.test(b.id)) geDirty=true; },true);
+  window.addEventListener('beforeunload',e=>{ if(geDirty){ e.preventDefault(); e.returnValue=''; } });
+})();
+document.getElementById('btnSignOut').addEventListener('click',function(){ if(window.geSignOut) window.geSignOut(); else location.href='login.html'; });
 // Deep link from the dashboard: index.html?qtref=QT-... loads that quote once the catalog is ready.
 loadCatalog().then(()=>{
   let ref='';

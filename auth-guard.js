@@ -19,7 +19,7 @@
   if (!window.supabase) return toLogin();   // library failed to load: fail closed
   var sb = window.supabase.createClient(c.supabaseUrl, c.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true } });
   window.geSupabase = sb;
-  window.geSignOut = function () { return sb.auth.signOut().then(function () { location.replace('login.html'); }); };
+  window.geSignOut = function () { try { sessionStorage.removeItem('ge_quotes_v1'); } catch (e) {} return sb.auth.signOut().then(function () { location.replace('login.html'); }); };
 
   sb.auth.getSession().then(function (r) { if (r.data && r.data.session) reveal(); else toLogin(); }, toLogin);
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_OUT') toLogin(); });
