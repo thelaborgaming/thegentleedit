@@ -1,8 +1,8 @@
 /* Supabase connection for the Gentle Edit quotation system.
    Fill both values from Supabase → Project Settings → API.
-   Use the anon (public) key ONLY. Never put the service_role key here.
-   While these still say YOUR-…, the login guard is switched off and the pages open as before. */
+   Use the publishable (anon) key ONLY. Never put the secret/service_role key here.
+   If these ever go back to YOUR-… placeholders, the login guard switches off. */
 window.GE_AUTH = {
-  supabaseUrl:     'https://YOUR-PROJECT-REF.supabase.co',
-  supabaseAnonKey: 'YOUR-ANON-PUBLIC-KEY'
+  supabaseUrl:     'https://snshvnbyosiezcwbenqw.supabase.co',
+  supabaseAnonKey: 'sb_publishable_3o3TTTDSUcILdvXWCxIuxQ_hMGromvX'
 };
