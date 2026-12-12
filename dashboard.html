@@ -246,12 +246,7 @@ const CONFIG = {
   quotesListUrl:  'https://n8n.srv1165221.hstgr.cloud/webhook/quotes-list',
   amendStatusUrl: 'https://n8n.srv1165221.hstgr.cloud/webhook/amend-quote-status',
   builderUrl:     'index.html',
-  // Matches the x-quote-api-key convention already used by GentleEdit_LoadQuote /
-  // GentleEdit_ClientSign. This is a deterrent, not a real access boundary — anyone
-  // reading this file's source can see it. Treat this dashboard as internal-only
-  // and keep it off any public index; for real protection, gate it at the hosting
-  // layer (IP allowlist / basic auth) as well.
-  apiKey: 'c1c693f3c56463490640d9562a29af8760729a351ee38fb3'
+  // Staff access is checked by n8n using the Supabase sign-in token (see geAuthHeaders).
 };
 
 /* ══════════════════════════════════════════════════════
@@ -523,7 +518,7 @@ async function fetchQuotes(){
   setLoading(true);
   try{
     const res = await fetch(CONFIG.quotesListUrl, {
-      headers: { 'x-quote-api-key': CONFIG.apiKey },
+      headers: await geAuthHeaders(),
       signal: controller.signal
     });
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -552,10 +547,19 @@ async function fetchQuotes(){
 /* ══════════════════════════════════════════════════════
    WRITE-BACK ACTIONS (void / notes)
 ══════════════════════════════════════════════════════ */
+async function geAuthHeaders(){
+  // Staff sign-in token from the Supabase session. No shared key lives in this file.
+  try{
+    const r = await window.geSupabase.auth.getSession();
+    const t = r && r.data && r.data.session && r.data.session.access_token;
+    if(t) return { 'Authorization': 'Bearer ' + t };
+  }catch(e){}
+  return {};
+}
 async function postAmend(body){
   return fetch(CONFIG.amendStatusUrl,{
     method:'POST',
-    headers:{'Content-Type':'application/json','x-quote-api-key':CONFIG.apiKey},
+    headers:Object.assign({'Content-Type':'application/json'}, await geAuthHeaders()),
     body: JSON.stringify(body)
   });
 }

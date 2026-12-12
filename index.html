@@ -561,13 +561,8 @@ const CONFIG = {
   draftUrl:    'https://n8n.srv1165221.hstgr.cloud/webhook/save-draft-quote',
   // n8n webhook — GET with ?ref=QT-xxx — returns saved quote JSON
   loadUrl:     'https://n8n.srv1165221.hstgr.cloud/webhook/load-quote',
-  // Shared header sent on every request to the four webhooks above. This is a
-  // basic opportunistic-abuse deterrent, not real authentication — it lives in
-  // this file, so anyone who reads the page source has it too. It stops blind
-  // internet scanning/bots hitting these URLs; it does not stop a determined,
-  // targeted attacker. Real protection belongs at the infrastructure layer
-  // (n8n Header Auth credential on each webhook, or a reverse-proxy allowlist).
-  apiKey: 'c1c693f3c56463490640d9562a29af8760729a351ee38fb3',
+  // Every request to the webhooks above carries the signed-in staff member's Supabase
+  // token (Authorization: Bearer ...); n8n verifies it. No shared key is stored here.
   // Sheet/Drive IDs used by n8n live server-side now — the client never needs them.
   companyName: 'The Gentle Edit (Wee Tiling & Renovation)',
   companyReg:  'UEN: 53433573W',
@@ -681,12 +676,21 @@ const isValidEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s||'').trim()
    attaches the shared API-key header and aborts after a timeout
    instead of hanging indefinitely on a flaky connection.
 ══════════════════════════════════════════════════════ */
+async function geAuthHeaders(){
+  // Staff sign-in token from the Supabase session. No shared key lives in this file.
+  try{
+    const r = await window.geSupabase.auth.getSession();
+    const t = r && r.data && r.data.session && r.data.session.access_token;
+    if(t) return { 'Authorization': 'Bearer ' + t };
+  }catch(e){}
+  return {};
+}
 async function apiFetch(url, options, timeoutMs){
   timeoutMs = timeoutMs || 30000;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), timeoutMs);
   const opts = Object.assign({}, options, { signal: controller.signal });
-  opts.headers = Object.assign({}, opts.headers, { 'x-quote-api-key': CONFIG.apiKey });
+  opts.headers = Object.assign({}, opts.headers, await geAuthHeaders());
   try{
     return await fetch(url, opts);
   }catch(e){
