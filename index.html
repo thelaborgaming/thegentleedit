@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://n8n.srv1165221.hstgr.cloud https://*.supabase.co; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://n8n.srv1165221.hstgr.cloud https://*.supabase.co; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="supabase-config.js"></script>
 <script src="vendor/supabase-2.58.0.min.js"></script>
@@ -12,8 +12,10 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#F4F1EC">
 <title>Quotation Builder — The Gentle Edit</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,300&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="preconnect" href="https://n8n.srv1165221.hstgr.cloud" crossorigin>
 <style>
 /* ─── LAYOUT HEIGHTS (for sticky calc) ──────────────── */
 :root{--header-h:62px;--toolbar-h:54px;--search-h:41px;--cat-h:48px;}
@@ -435,7 +437,7 @@ input[type=number]::-webkit-inner-spin-button{opacity:.4}
 <!-- HEADER -->
 <header class="header">
   <div class="brand">
-    <img class="brand-logo" src="" alt="Company Logo" id="headerLogo">
+    <img class="brand-logo" src="logo.webp" width="320" height="120" alt="The Gentle Edit" id="headerLogo">
     <div class="brand-text">
       <div class="brand-name">THE GENTLE EDIT</div>
       <div class="brand-sub">Wee Tiling &amp; Renovation — Quotation Builder</div>
@@ -2286,6 +2288,7 @@ document.getElementById('btnCollapseAll').addEventListener('click',()=>{
 function applyHeaderLogo(){
   const img=document.getElementById('headerLogo');
   if(!img)return;
+  if(img.getAttribute('src')) return; // header logo is a cached file (logo.webp)
   if(LOGO_B64){
     img.src=LOGO_B64;
   }else{
